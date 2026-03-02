@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>Bolt Pattern Force Distribution</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bolt Calc">
+<meta name="theme-color" content="#111111">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#111;--bg2:#1a1a1a;--bg3:#222;--bg4:#2a2a2a;
+--border:#333;--border2:#444;
+--t1:#eee;--t2:#aaa;--t3:#777;--t4:#555;
+--orange:#e67e22;--orange2:#d35400;--orange-g:rgba(230,126,34,.12);
+--green:#27ae60;--red:#e74c3c;--blue:#2980b9;--cyan:#00bcd4;
+--yellow:#f1c40f;
+}
+html{height:-webkit-fill-available;overflow:hidden}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--t1);height:100vh;height:-webkit-fill-available;overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Header */
+.hdr{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 16px;padding-top:max(12px,calc(env(safe-area-inset-top)+4px));display:flex;align-items:center;gap:12px;flex-shrink:0}
+.hdr-icon{width:36px;height:36px;background:var(--orange);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#111}
+.hdr h1{font-size:16px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;flex:1}
+.hdr-unit{font-size:11px;color:var(--t3);background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-family:inherit;font-weight:600}
+.hdr-unit select{background:none;border:none;color:var(--t2);font-family:inherit;font-size:11px;font-weight:600;-webkit-appearance:none;outline:none}
+
+/* Tabs */
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{flex:1;padding:10px 8px;text-align:center;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;font-family:inherit;touch-action:manipulation;transition:all .15s}
+.tab.on{color:var(--orange);border-bottom-color:var(--orange)}
+
+/* Main scroll area */
+.main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.panel{display:none;padding:16px;padding-bottom:max(20px,calc(env(safe-area-inset-bottom)+16px))}
+.panel.on{display:block}
+
+/* Canvas */
+.cv-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;position:relative}
+.cv-wrap canvas{width:100%;display:block;touch-action:none}
+.cv-label{position:absolute;top:8px;left:10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t3)}
+.cv-info{position:absolute;bottom:8px;right:10px;font-size:10px;color:var(--t4);font-family:'JetBrains Mono',monospace}
+
+/* Section */
+.sec{margin-bottom:16px}
+.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t3);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Form elements */
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:11px;font-weight:600;color:var(--t3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.fg input,.fg select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--t1);font-family:'JetBrains Mono',monospace;font-size:14px;outline:none;-webkit-appearance:none}
+.fg input:focus,.fg select:focus{border-color:var(--orange)}
+.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 5 5-5' stroke='%23777' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+
+/* Buttons */
+.btn{padding:10px 16px;border-radius:8px;border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;min-height:44px;transition:all .15s;text-transform:uppercase;letter-spacing:.04em}
+.btn:active{transform:scale(.97);opacity:.8}
+.btn-primary{background:var(--orange);color:#111}
+.btn-secondary{background:var(--bg3);color:var(--t2);border:1px solid var(--border)}
+.btn-danger{background:rgba(231,76,60,.12);color:var(--red);border:1px solid rgba(231,76,60,.2)}
+.btn-sm{padding:6px 12px;font-size:11px;min-height:32px;border-radius:6px}
+.btn-full{width:100%}
+.btn-row{display:flex;gap:8px}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--bg2)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--bg3);padding:8px 6px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);white-space:nowrap;position:sticky;top:0}
+.tbl td{padding:7px 6px;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:12px;white-space:nowrap}
+.tbl tr.crit{background:rgba(230,126,34,.08)}
+.tbl tr.crit td{color:var(--orange);font-weight:600}
+.tbl .del-btn{background:none;border:none;color:var(--t4);cursor:pointer;font-size:14px;padding:2px 6px;touch-action:manipulation}
+.tbl .del-btn:active{color:var(--red)}
+
+/* Result cards */
+.r-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.r-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.r-card-l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:4px}
+.r-card-v{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600}
+.r-card-v.sm{font-size:13px}
+
+/* Alert */
+.alert{background:rgba(230,126,34,.08);border:1px solid rgba(230,126,34,.2);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:var(--orange);display:flex;align-items:center;gap:8px}
+.alert-err{background:rgba(231,76,60,.08);border-color:rgba(231,76,60,.2);color:var(--red)}
+
+/* Empty state */
+.empty{text-align:center;padding:32px 16px;color:var(--t4)}
+.empty-icon{font-size:32px;margin-bottom:8px}
+
+/* Generator card */
+.gen-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.gen-card h3{font-size:13px;font-weight:700;margin-bottom:12px}
+
+/* iOS fixes */
+@media(display-mode:standalone){.hdr{padding-top:max(8px,calc(env(safe-area-inset-top)+2px))}}
+@media(max-width:380px){.row3{grid-template-columns:1fr 1fr}.r-grid{grid-template-columns:1fr}}
+
+/* Scrollbar */
+.main::-webkit-scrollbar{width:4px}
+.main::-webkit-scrollbar-track{background:transparent}
+.main::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-icon">⚙</div>
+  <h1>Bolt Pattern Force Calc</h1>
+  <div class="hdr-unit">
+    <select id="unitSys" onchange="onUnitChange()">
+      <option value="us">US (in, lbf)</option>
+      <option value="si">SI (mm, N)</option>
+    </select>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" data-t="pattern">Pattern</button>
+  <button class="tab" data-t="loads">Loads</button>
+  <button class="tab" data-t="results">Results</button>
+</div>
+
+<div class="main">
+
+<!-- ===== PATTERN TAB ===== -->
+<div class="panel on" id="pPattern">
+  <div class="cv-wrap">
+    <canvas id="cvPattern" width="700" height="500"></canvas>
+    <div class="cv-label">Bolt Pattern</div>
+    <div class="cv-info" id="cvPatternInfo"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Pattern Generator</div>
+    <div class="gen-card">
+      <div class="fg">
+        <label>Pattern Type</label>
+        <select id="genType" onchange="onGenTypeChange()">
+          <option value="rect">Rectangle</option>
+          <option value="circle">Circle</option>
+          <option value="line">Line</option>
+          <option value="point">Single Point</option>
+        </select>
+      </div>
+
+      <div id="genRect">
+        <div class="row2">
+          <div class="fg"><label>Center X</label><input type="number" id="rectCx" value="0" step="any"></div>
+          <div class="fg"><label>Center Y</label><input type="number" id="rectCy" value="0" step="any"></div>
+        </div>
+        <div class="row2">
+          <div class="fg"><label>Width (X)</label><input type="number" id="rectW" value="4" step="any" min="0"></div>
+          <div class="fg"><label>Height (Y)</label><input type="number" id="rectH" value="3" step="any" min="0"></div>
+        </div>
+        <div class="row2">
+          <div class="fg"><label># Bolts X</label><input type="number" id="rectNx" value="3" min="1" max="10"></div>
+          <div class="fg"><label># Bolts Y</label><input type="number" id="rectNy" value="2" min="1" max="10"></div>
+        </div>
+      </div>
+
+      <div id="genCircle" style="display:none">
+        <div class="row2">
+          <div class="fg"><label>Center X</label><input type="number" id="cirCx" value="0" step="any"></div>
+          <div class="fg"><label>Center Y</label><input type="number" id="cirCy" value="0" step="any"></div>
+        </div>
+        <div class="row2">
+          <div class="fg"><label>Diameter</label><input type="number" id="cirD" value="6" step="any" min="0"></div>
+          <div class="fg"><label># Bolts</label><input type="number" id="cirN" value="8" min="1" max="20"></div>
+        </div>
+        <div class="fg"><label>Start Angle (°)</label><input type="number" id="cirA" value="0" step="any"></div>
+      </div>
+
+      <div id="genLine" style="display:none">
+        <div class="row2">
+          <div class="fg"><label>Start X</label><input type="number" id="linX1" value="-2" step="any"></div>
+          <div class="fg"><label>Start Y</label><input type="number" id="linY1" value="0" step="any"></div>
+        </div>
+        <div class="row2">
+          <div class="fg"><label>End X</label><input type="number" id="linX2" value="2" step="any"></div>
+          <div class="fg"><label>End Y</label><input type="number" id="linY2" value="0" step="any"></div>
+        </div>
+        <div class="fg"><label># Bolts</label><input type="number" id="linN" value="5" min="1" max="20"></div>
+      </div>
+
+      <div id="genPoint" style="display:none">
+        <div class="row2">
+          <div class="fg"><label>X</label><input type="number" id="ptX" value="0" step="any"></div>
+          <div class="fg"><label>Y</label><input type="number" id="ptY" value="0" step="any"></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="addPattern()">Add to Pattern</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Bolt Locations (<span id="boltCount">0</span>/20)</div>
+    <div id="boltTable"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-danger btn-sm" onclick="clearBolts()">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOADS TAB ===== -->
+<div class="panel" id="pLoads">
+  <div class="cv-wrap">
+    <canvas id="cvLoads" width="700" height="500"></canvas>
+    <div class="cv-label">Applied Loads</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Add Force</div>
+    <div class="gen-card">
+      <div class="row3">
+        <div class="fg"><label>Fx (in-plane)</label><input type="number" id="fFx" value="0" step="any"></div>
+        <div class="fg"><label>Fy (in-plane)</label><input type="number" id="fFy" value="0" step="any"></div>
+        <div class="fg"><label>Fz (axial)</label><input type="number" id="fFz" value="0" step="any"></div>
+      </div>
+      <div class="row2">
+        <div class="fg"><label>Location X</label><input type="number" id="fLx" value="0" step="any"></div>
+        <div class="fg"><label>Location Y</label><input type="number" id="fLy" value="0" step="any"></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addForce()">Add Force</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Add Moment</div>
+    <div class="gen-card">
+      <div class="row3">
+        <div class="fg"><label>Mx (bending)</label><input type="number" id="mMx" value="0" step="any"></div>
+        <div class="fg"><label>My (bending)</label><input type="number" id="mMy" value="0" step="any"></div>
+        <div class="fg"><label>Mz (torsion)</label><input type="number" id="mMz" value="0" step="any"></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addMoment()">Add Moment</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Applied Loads</div>
+    <div id="loadTable"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-danger btn-sm" onclick="clearLoads()">Clear All Loads</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESULTS TAB ===== -->
+<div class="panel" id="pResults">
+  <div id="resultsContent"></div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+(function(){
+
+/* ===== STATE ===== */
+var bolts = []; // [{x, y}]
+var loads = []; // [{type:'force'|'moment', fx,fy,fz, lx,ly, mx,my,mz}]
+var units = 'us';
+
+function $(id){return document.getElementById(id)}
+function val(id){return parseFloat($(id).value)||0}
+function fmt(n,d){d=d||3;return n.toFixed(d)}
+function round(n,d){d=d||6;var m=Math.pow(10,d);return Math.round(n*m)/m}
+
+/* ===== TABS ===== */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('on')});
+    this.classList.add('on');
+    $('p'+this.getAttribute('data-t').charAt(0).toUpperCase()+this.getAttribute('data-t').slice(1)).classList.add('on');
+    if(this.getAttribute('data-t')==='results') calculate();
+    drawAll();
+  });
+});
+
+/* ===== UNIT SYSTEM ===== */
+window.onUnitChange=function(){units=$(unitSys).value;drawAll();}
+
+/* ===== PATTERN GENERATOR ===== */
+window.onGenTypeChange=function(){
+  var t=$('genType').value;
+  $('genRect').style.display=t==='rect'?'':'none';
+  $('genCircle').style.display=t==='circle'?'':'none';
+  $('genLine').style.display=t==='line'?'':'none';
+  $('genPoint').style.display=t==='point'?'':'none';
+}
+
+window.addPattern=function(){
+  var t=$('genType').value;
+  var pts=[];
+  if(t==='rect'){
+    var cx=val('rectCx'),cy=val('rectCy'),w=val('rectW'),h=val('rectH');
+    var nx=Math.max(1,Math.min(10,Math.round(val('rectNx'))));
+    var ny=Math.max(1,Math.min(10,Math.round(val('rectNy'))));
+    for(var iy=0;iy<ny;iy++){
+      for(var ix=0;ix<nx;ix++){
+        var x=nx>1?cx-w/2+ix*w/(nx-1):cx;
+        var y=ny>1?cy-h/2+iy*h/(ny-1):cy;
+        pts.push({x:round(x),y:round(y)});
+      }
+    }
+  }else if(t==='circle'){
+    var cx=val('cirCx'),cy=val('cirCy'),d=val('cirD'),n=Math.max(1,Math.min(20,Math.round(val('cirN'))));
+    var a0=val('cirA')*Math.PI/180;
+    for(var i=0;i<n;i++){
+      var a=a0+2*Math.PI*i/n;
+      pts.push({x:round(cx+d/2*Math.cos(a)),y:round(cy+d/2*Math.sin(a))});
+    }
+  }else if(t==='line'){
+    var x1=val('linX1'),y1=val('linY1'),x2=val('linX2'),y2=val('linY2');
+    var n=Math.max(1,Math.min(20,Math.round(val('linN'))));
+    for(var i=0;i<n;i++){
+      var f=n>1?i/(n-1):0;
+      pts.push({x:round(x1+f*(x2-x1)),y:round(y1+f*(y2-y1))});
+    }
+  }else{
+    pts.push({x:val('ptX'),y:val('ptY')});
+  }
+  // Deduplicate and add
+  var added=0;
+  pts.forEach(function(p){
+    if(bolts.length>=20)return;
+    var dup=bolts.some(function(b){return Math.abs(b.x-p.x)<1e-9&&Math.abs(b.y-p.y)<1e-9});
+    if(!dup){bolts.push(p);added++}
+  });
+  save();renderBoltTable();drawAll();
+}
+
+window.clearBolts=function(){bolts=[];save();renderBoltTable();drawAll();}
+window.removeBolt=function(i){bolts.splice(i,1);save();renderBoltTable();drawAll();}
+
+function renderBoltTable(){
+  $('boltCount').textContent=bolts.length;
+  if(!bolts.length){$('boltTable').innerHTML='<div class="empty"><div class="empty-icon">⊕</div>No bolts defined yet</div>';return}
+  var h='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>X</th><th>Y</th><th></th></tr></thead><tbody>';
+  bolts.forEach(function(b,i){
+    h+='<tr><td>'+(i+1)+'</td><td>'+fmt(b.x,4)+'</td><td>'+fmt(b.y,4)+'</td><td><button class="del-btn" onclick="removeBolt('+i+')">✕</button></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  $('boltTable').innerHTML=h;
+}
+
+/* ===== LOADS ===== */
+window.addForce=function(){
+  var fx=val('fFx'),fy=val('fFy'),fz=val('fFz');
+  if(fx===0&&fy===0&&fz===0)return;
+  loads.push({type:'force',fx:fx,fy:fy,fz:fz,lx:val('fLx'),ly:val('fLy')});
+  save();renderLoadTable();drawAll();
+}
+window.addMoment=function(){
+  var mx=val('mMx'),my=val('mMy'),mz=val('mMz');
+  if(mx===0&&my===0&&mz===0)return;
+  loads.push({type:'moment',mx:mx,my:my,mz:mz});
+  save();renderLoadTable();drawAll();
+}
+window.clearLoads=function(){loads=[];save();renderLoadTable();drawAll();}
+window.removeLoad=function(i){loads.splice(i,1);save();renderLoadTable();drawAll();}
+
+function renderLoadTable(){
+  if(!loads.length){$('loadTable').innerHTML='<div class="empty"><div class="empty-icon">→</div>No loads applied yet</div>';return}
+  var h='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Type</th><th>Components</th><th>Location</th><th></th></tr></thead><tbody>';
+  loads.forEach(function(l,i){
+    if(l.type==='force'){
+      h+='<tr><td>'+(i+1)+'</td><td>Force</td><td class="mono">'+fmt(l.fx,1)+', '+fmt(l.fy,1)+', '+fmt(l.fz,1)+'</td><td class="mono">('+fmt(l.lx,2)+', '+fmt(l.ly,2)+')</td><td><button class="del-btn" onclick="removeLoad('+i+')">✕</button></td></tr>';
+    }else{
+      h+='<tr><td>'+(i+1)+'</td><td>Moment</td><td class="mono">'+fmt(l.mx,1)+', '+fmt(l.my,1)+', '+fmt(l.mz,1)+'</td><td>—</td><td><button class="del-btn" onclick="removeLoad('+i+')">✕</button></td></tr>';
+    }
+  });
+  h+='</tbody></table></div>';
+  $('loadTable').innerHTML=h;
+}
+
+/* ===== CALCULATIONS ===== */
+function calculate(){
+  var el=$('resultsContent');
+  if(bolts.length<1){
+    el.innerHTML='<div class="alert alert-err">⚠ Add at least 1 bolt to the pattern first.</div>';
+    return;
+  }
+  if(loads.length<1){
+    el.innerHTML='<div class="alert alert-err">⚠ Add at least 1 load (force or moment) first.</div>';
+    return;
+  }
+
+  var n=bolts.length;
+  var uL=units==='si'?'mm':'in';
+  var uF=units==='si'?'N':'lbf';
+  var uM=units==='si'?'N·mm':'lbf·in';
+
+  // 1. Centroid
+  var cx=0,cy=0;
+  bolts.forEach(function(b){cx+=b.x;cy+=b.y});
+  cx/=n; cy/=n;
+
+  // 2. Distances from centroid
+  var dists=bolts.map(function(b){return{dx:b.x-cx,dy:b.y-cy}});
+
+  // 3. Sum of squared distances
+  var sumDx2=0,sumDy2=0,sumR2=0;
+  dists.forEach(function(d){sumDx2+=d.dx*d.dx;sumDy2+=d.dy*d.dy;sumR2+=d.dx*d.dx+d.dy*d.dy});
+
+  // 4. Forces & moments at centroid
+  var Fcx=0,Fcy=0,Fcz=0,Mcx=0,Mcy=0,Mcz=0;
+  loads.forEach(function(l){
+    if(l.type==='force'){
+      Fcx+=l.fx; Fcy+=l.fy; Fcz+=l.fz;
+      var rx=l.lx-cx, ry=l.ly-cy;
+      // R × F = (ry·Fz, -rx·Fz, rx·Fy - ry·Fx)
+      Mcx+=ry*l.fz;
+      Mcy+=-rx*l.fz;
+      Mcz+=rx*l.fy-ry*l.fx;
+    }else{
+      Mcx+=l.mx; Mcy+=l.my; Mcz+=l.mz;
+    }
+  });
+
+  // 5. Bolt forces
+  var results=[];
+  var maxAxial=0,maxShear=0,critAxialIdx=0,critShearIdx=0;
+
+  bolts.forEach(function(b,i){
+    var dx=dists[i].dx, dy=dists[i].dy;
+
+    // Axial force (z-direction)
+    var faz=n>0?Fcz/n:0;
+    var famx=sumDy2>1e-15?Mcx*dy/sumDy2:0;
+    var famy=sumDx2>1e-15?Mcy*dx/sumDx2:0;
+    var axial=faz+famx+famy;
+
+    // Shear forces (x,y plane)
+    var fsx=n>0?Fcx/n:0;
+    var fsy=n>0?Fcy/n:0;
+    // Torsional shear from Mz
+    var fstx=sumR2>1e-15?-Mcz*dy/sumR2:0;
+    var fsty=sumR2>1e-15?Mcz*dx/sumR2:0;
+    var shearX=fsx+fstx;
+    var shearY=fsy+fsty;
+    var shear=Math.sqrt(shearX*shearX+shearY*shearY);
+
+    if(Math.abs(axial)>maxAxial){maxAxial=Math.abs(axial);critAxialIdx=i}
+    if(shear>maxShear){maxShear=shear;critShearIdx=i}
+
+    results.push({
+      idx:i, x:b.x, y:b.y, dx:dx, dy:dy,
+      axial:axial, shearX:shearX, shearY:shearY, shear:shear,
+      faz:faz, famx:famx, famy:famy,
+      fsx:fsx, fsy:fsy, fstx:fstx, fsty:fsty
+    });
+  });
+
+  // Combined critical (RSS of axial and shear)
+  var maxCombined=0,critCombIdx=0;
+  results.forEach(function(r,i){
+    var c=Math.sqrt(r.axial*r.axial+r.shear*r.shear);
+    r.combined=c;
+    if(c>maxCombined){maxCombined=c;critCombIdx=i}
+  });
+
+  // Build output
+  var h='';
+
+  // Properties
+  h+='<div class="sec"><div class="sec-title">Pattern Properties</div>';
+  h+='<div class="r-grid">';
+  h+='<div class="r-card"><div class="r-card-l">Bolts</div><div class="r-card-v">'+n+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Centroid</div><div class="r-card-v sm">('+fmt(cx,3)+', '+fmt(cy,3)+') '+uL+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Σdx²</div><div class="r-card-v sm">'+fmt(sumDx2,3)+' '+uL+'²</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Σdy²</div><div class="r-card-v sm">'+fmt(sumDy2,3)+' '+uL+'²</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Σr² (polar)</div><div class="r-card-v sm">'+fmt(sumR2,3)+' '+uL+'²</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Critical Bolt</div><div class="r-card-v" style="color:var(--orange)">#'+(critCombIdx+1)+'</div></div>';
+  h+='</div></div>';
+
+  // Forces at centroid
+  h+='<div class="sec"><div class="sec-title">Forces & Moments at Centroid</div>';
+  h+='<div class="r-grid">';
+  h+='<div class="r-card"><div class="r-card-l">Fc,x</div><div class="r-card-v sm">'+fmt(Fcx,2)+' '+uF+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Fc,y</div><div class="r-card-v sm">'+fmt(Fcy,2)+' '+uF+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Fc,z</div><div class="r-card-v sm">'+fmt(Fcz,2)+' '+uF+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Mc,x</div><div class="r-card-v sm">'+fmt(Mcx,2)+' '+uM+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Mc,y</div><div class="r-card-v sm">'+fmt(Mcy,2)+' '+uM+'</div></div>';
+  h+='<div class="r-card"><div class="r-card-l">Mc,z</div><div class="r-card-v sm">'+fmt(Mcz,2)+' '+uM+'</div></div>';
+  h+='</div></div>';
+
+  // Critical bolt summary
+  var cr=results[critCombIdx];
+  h+='<div class="alert">⚡ Critical Bolt #'+(critCombIdx+1)+' — Axial: '+fmt(cr.axial,2)+' '+uF+' | Shear: '+fmt(cr.shear,2)+' '+uF+' | Combined: '+fmt(cr.combined,2)+' '+uF+'</div>';
+
+  // Results table
+  h+='<div class="sec"><div class="sec-title">Bolt Forces</div>';
+  h+='<div class="tbl-wrap" style="max-height:400px;overflow-y:auto"><table class="tbl"><thead><tr>';
+  h+='<th>#</th><th>X</th><th>Y</th><th>Axial</th><th>Shear X</th><th>Shear Y</th><th>Shear</th><th>Combined</th>';
+  h+='</tr></thead><tbody>';
+  results.forEach(function(r){
+    var cls=r.idx===critCombIdx?'class="crit"':'';
+    h+='<tr '+cls+'>';
+    h+='<td>'+(r.idx+1)+'</td>';
+    h+='<td>'+fmt(r.x,3)+'</td>';
+    h+='<td>'+fmt(r.y,3)+'</td>';
+    h+='<td>'+fmt(r.axial,2)+'</td>';
+    h+='<td>'+fmt(r.shearX,2)+'</td>';
+    h+='<td>'+fmt(r.shearY,2)+'</td>';
+    h+='<td>'+fmt(r.shear,2)+'</td>';
+    h+='<td>'+fmt(r.combined,2)+'</td>';
+    h+='</tr>';
+  });
+  h+='</tbody></table></div></div>';
+
+  // Breakdown for critical bolt
+  h+='<div class="sec"><div class="sec-title">Critical Bolt #'+(critCombIdx+1)+' Breakdown</div>';
+  h+='<div class="gen-card">';
+  h+='<table class="tbl"><thead><tr><th>Component</th><th>Value ('+uF+')</th></tr></thead><tbody>';
+  h+='<tr><td>Axial from direct Fz</td><td class="mono">'+fmt(cr.faz,3)+'</td></tr>';
+  h+='<tr><td>Axial from Mc,x (bending)</td><td class="mono">'+fmt(cr.famx,3)+'</td></tr>';
+  h+='<tr><td>Axial from Mc,y (bending)</td><td class="mono">'+fmt(cr.famy,3)+'</td></tr>';
+  h+='<tr style="border-top:2px solid var(--orange)"><td><strong>Total Axial</strong></td><td class="mono" style="color:var(--orange)"><strong>'+fmt(cr.axial,3)+'</strong></td></tr>';
+  h+='<tr><td>Shear X from direct Fx</td><td class="mono">'+fmt(cr.fsx,3)+'</td></tr>';
+  h+='<tr><td>Shear Y from direct Fy</td><td class="mono">'+fmt(cr.fsy,3)+'</td></tr>';
+  h+='<tr><td>Shear X from Mc,z (torsion)</td><td class="mono">'+fmt(cr.fstx,3)+'</td></tr>';
+  h+='<tr><td>Shear Y from Mc,z (torsion)</td><td class="mono">'+fmt(cr.fsty,3)+'</td></tr>';
+  h+='<tr style="border-top:2px solid var(--orange)"><td><strong>Total Shear</strong></td><td class="mono" style="color:var(--orange)"><strong>'+fmt(cr.shear,3)+'</strong></td></tr>';
+  h+='<tr style="border-top:2px solid var(--orange)"><td><strong>Combined (RSS)</strong></td><td class="mono" style="color:var(--orange)"><strong>'+fmt(cr.combined,3)+'</strong></td></tr>';
+  h+='</tbody></table>';
+  h+='</div></div>';
+
+  // Coordinate system note
+  h+='<div style="font-size:11px;color:var(--t4);padding:8px 0;line-height:1.6">';
+  h+='<strong>Coordinate System:</strong> X-Y plane = bolt pattern plane. Z = out-of-plane (bolt axial direction). ';
+  h+='Positive axial = tension. Moments follow right-hand rule. ';
+  h+='All bolts assumed equal size (area cancels). ';
+  h+='Combined = √(Axial² + Shear²).';
+  h+='</div>';
+
+  el.innerHTML=h;
+
+  // Store results for canvas drawing
+  window._results=results;
+  window._centroid={x:cx,y:cy};
+  window._critIdx=critCombIdx;
+  drawAll();
+}
+
+/* ===== CANVAS DRAWING ===== */
+function getExtents(){
+  var pts=bolts.slice();
+  loads.forEach(function(l){if(l.type==='force')pts.push({x:l.lx,y:l.ly})});
+  if(!pts.length)return{xMin:-5,xMax:5,yMin:-5,yMax:5};
+  var xMin=1e15,xMax=-1e15,yMin=1e15,yMax=-1e15;
+  pts.forEach(function(p){
+    if(p.x<xMin)xMin=p.x;if(p.x>xMax)xMax=p.x;
+    if(p.y<yMin)yMin=p.y;if(p.y>yMax)yMax=p.y;
+  });
+  var dx=xMax-xMin||1,dy=yMax-yMin||1;
+  var pad=Math.max(dx,dy)*0.25+0.5;
+  return{xMin:xMin-pad,xMax:xMax+pad,yMin:yMin-pad,yMax:yMax+pad};
+}
+
+function setupCanvas(cv){
+  var dpr=window.devicePixelRatio||1;
+  var rect=cv.parentElement.getBoundingClientRect();
+  var w=rect.width;
+  var h=Math.round(w*0.65);
+  cv.width=w*dpr;cv.height=h*dpr;
+  cv.style.width=w+'px';cv.style.height=h+'px';
+  var ctx=cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return{ctx:ctx,w:w,h:h};
+}
+
+function makeTransform(w,h,ext){
+  var margin=40;
+  var scaleX=(w-2*margin)/(ext.xMax-ext.xMin);
+  var scaleY=(h-2*margin)/(ext.yMax-ext.yMin);
+  var scale=Math.min(scaleX,scaleY);
+  var ox=w/2-(ext.xMin+ext.xMax)/2*scale;
+  var oy=h/2+(ext.yMin+ext.yMax)/2*scale;
+  return{
+    tx:function(x){return ox+x*scale},
+    ty:function(y){return oy-y*scale},// flip Y
+    scale:scale
+  };
+}
+
+function drawGrid(ctx,w,h,ext,tf){
+  ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);
+  // Grid
+  var range=Math.max(ext.xMax-ext.xMin,ext.yMax-ext.yMin);
+  var step=Math.pow(10,Math.floor(Math.log10(range)))/2;
+  if(range/step>20)step*=2;
+  if(range/step<4)step/=2;
+  ctx.strokeStyle='#222';ctx.lineWidth=0.5;
+  ctx.font='9px JetBrains Mono';ctx.fillStyle='#444';ctx.textAlign='center';
+  for(var x=Math.floor(ext.xMin/step)*step;x<=ext.xMax;x+=step){
+    var px=tf.tx(x);
+    ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();
+    ctx.fillText(parseFloat(x.toFixed(6)),px,h-4);
+  }
+  ctx.textAlign='right';
+  for(var y=Math.floor(ext.yMin/step)*step;y<=ext.yMax;y+=step){
+    var py=tf.ty(y);
+    ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(w,py);ctx.stroke();
+    ctx.fillText(parseFloat(y.toFixed(6)),36,py+3);
+  }
+  // Axes through origin
+  ctx.strokeStyle='#444';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(tf.tx(ext.xMin),tf.ty(0));ctx.lineTo(tf.tx(ext.xMax),tf.ty(0));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(tf.tx(0),tf.ty(ext.yMin));ctx.lineTo(tf.tx(0),tf.ty(ext.yMax));ctx.stroke();
+}
+
+function drawBolts(ctx,tf,highlightIdx){
+  var r=7;
+  bolts.forEach(function(b,i){
+    var x=tf.tx(b.x),y=tf.ty(b.y);
+    var isH=i===highlightIdx;
+    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+    ctx.fillStyle=isH?'#e67e22':'#2980b9';
+    ctx.fill();
+    ctx.strokeStyle=isH?'#f39c12':'#3498db';ctx.lineWidth=2;ctx.stroke();
+    // Cross
+    ctx.strokeStyle=isH?'#111':'#111';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x-3.5,y);ctx.lineTo(x+3.5,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,y-3.5);ctx.lineTo(x,y+3.5);ctx.stroke();
+    // Label
+    ctx.font='bold 9px Barlow';ctx.fillStyle=isH?'#e67e22':'#aaa';ctx.textAlign='center';
+    ctx.fillText(i+1,x,y-12);
+  });
+}
+
+function drawCentroid(ctx,tf,cx,cy){
+  var x=tf.tx(cx),y=tf.ty(cy);
+  ctx.strokeStyle='#e74c3c';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x,y+8);ctx.stroke();
+  ctx.font='bold 9px Barlow';ctx.fillStyle='#e74c3c';ctx.textAlign='left';
+  ctx.fillText('C',x+10,y-4);
+}
+
+function drawForceArrow(ctx,x,y,dx,dy,color){
+  var len=Math.sqrt(dx*dx+dy*dy);
+  if(len<1)return;
+  var nx=dx/len,ny=dy/len;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+  // Arrowhead
+  var ax=x+dx,ay=y+dy;
+  var sz=8;
+  ctx.beginPath();
+  ctx.moveTo(ax,ay);
+  ctx.lineTo(ax-sz*nx+sz*0.4*ny,ay-sz*ny-sz*0.4*nx);
+  ctx.lineTo(ax-sz*nx-sz*0.4*ny,ay-sz*ny+sz*0.4*nx);
+  ctx.closePath();ctx.fill();
+}
+
+function drawAll(){
+  drawPatternCanvas();
+  drawLoadsCanvas();
+}
+
+function drawPatternCanvas(){
+  var cv=$('cvPattern');
+  var c=setupCanvas(cv);
+  var ext=getExtents();
+  var tf=makeTransform(c.w,c.h,ext);
+  drawGrid(c.ctx,c.w,c.h,ext,tf);
+  drawBolts(c.ctx,tf,-1);
+  // Centroid
+  if(bolts.length>0){
+    var cx=0,cy=0;bolts.forEach(function(b){cx+=b.x;cy+=b.y});cx/=bolts.length;cy/=bolts.length;
+    drawCentroid(c.ctx,tf,cx,cy);
+  }
+  $('cvPatternInfo').textContent=bolts.length+' bolts';
+}
+
+function drawLoadsCanvas(){
+  var cv=$('cvLoads');
+  var c=setupCanvas(cv);
+  var ext=getExtents();
+  var tf=makeTransform(c.w,c.h,ext);
+  drawGrid(c.ctx,c.w,c.h,ext,tf);
+
+  var critIdx=window._critIdx!==undefined?window._critIdx:-1;
+  drawBolts(c.ctx,tf,critIdx);
+
+  // Draw centroid
+  if(bolts.length>0){
+    var cx=0,cy=0;bolts.forEach(function(b){cx+=b.x;cy+=b.y});cx/=bolts.length;cy/=bolts.length;
+    drawCentroid(c.ctx,tf,cx,cy);
+  }
+
+  // Draw force arrows
+  loads.forEach(function(l){
+    if(l.type==='force'){
+      var px=tf.tx(l.lx),py=tf.ty(l.ly);
+      // In-plane forces
+      var fScale=30/Math.max(1,Math.sqrt(l.fx*l.fx+l.fy*l.fy+l.fz*l.fz));
+      if(l.fx!==0||l.fy!==0){
+        drawForceArrow(c.ctx,px,py,l.fx*fScale,-l.fy*fScale,'#27ae60');
+      }
+      // Out-of-plane force (draw as circle with dot or X)
+      if(l.fz!==0){
+        c.ctx.strokeStyle=l.fz>0?'#e67e22':'#e74c3c';
+        c.ctx.lineWidth=2;
+        c.ctx.beginPath();c.ctx.arc(px,py,10,0,2*Math.PI);c.ctx.stroke();
+        if(l.fz>0){// Coming out: dot
+          c.ctx.fillStyle='#e67e22';c.ctx.beginPath();c.ctx.arc(px,py,2.5,0,2*Math.PI);c.ctx.fill();
+        }else{// Going in: X
+          c.ctx.strokeStyle='#e74c3c';c.ctx.lineWidth=1.5;
+          c.ctx.beginPath();c.ctx.moveTo(px-5,py-5);c.ctx.lineTo(px+5,py+5);c.ctx.stroke();
+          c.ctx.beginPath();c.ctx.moveTo(px+5,py-5);c.ctx.lineTo(px-5,py+5);c.ctx.stroke();
+        }
+      }
+      // Application point marker
+      c.ctx.fillStyle='#27ae60';c.ctx.beginPath();c.ctx.arc(px,py,3,0,2*Math.PI);c.ctx.fill();
+    }
+    if(l.type==='moment'){
+      // Draw moment indicator at centroid (or origin if no bolts)
+      var mx=bolts.length>0?tf.tx(bolts.reduce(function(s,b){return s+b.x},0)/bolts.length):tf.tx(0);
+      var my=bolts.length>0?tf.ty(bolts.reduce(function(s,b){return s+b.y},0)/bolts.length):tf.ty(0);
+      if(l.mz!==0){
+        c.ctx.strokeStyle='#9b59b6';c.ctx.lineWidth=2;
+        var dir=l.mz>0?1:-1;
+        c.ctx.beginPath();c.ctx.arc(mx,my,14,0.3*dir>0?0.3:-2.8,dir>0?2.8:-0.3);c.ctx.stroke();
+        // Arrowhead on arc
+        var ea=dir>0?2.8:-0.3;
+        var ax=mx+14*Math.cos(ea),ay=my+14*Math.sin(ea);
+        c.ctx.fillStyle='#9b59b6';
+        c.ctx.beginPath();c.ctx.arc(ax,ay,3,0,2*Math.PI);c.ctx.fill();
+      }
+    }
+  });
+
+  // Draw shear result vectors if results exist
+  if(window._results&&window._results.length>0){
+    var maxS=0;
+    window._results.forEach(function(r){if(r.shear>maxS)maxS=r.shear});
+    if(maxS>0){
+      window._results.forEach(function(r){
+        var px=tf.tx(r.x),py=tf.ty(r.y);
+        var vScale=25/maxS;
+        if(r.shear>0.001*maxS){
+          drawForceArrow(c.ctx,px,py,r.shearX*vScale,-r.shearY*vScale,'rgba(230,126,34,0.6)');
+        }
+      });
+    }
+  }
+}
+
+/* ===== PERSISTENCE ===== */
+function save(){
+  try{localStorage.setItem('bpc_v1',JSON.stringify({b:bolts,l:loads,u:units}))}catch(e){}
+}
+function load(){
+  try{
+    var d=JSON.parse(localStorage.getItem('bpc_v1'));
+    if(d){
+      bolts=d.b||[];loads=d.l||[];units=d.u||'us';
+      $('unitSys').value=units;
+    }
+  }catch(e){}
+}
+
+/* ===== INIT ===== */
+load();
+renderBoltTable();
+renderLoadTable();
+
+// iOS icon
+try{
+  var ic=document.createElement('canvas');ic.width=180;ic.height=180;
+  var x=ic.getContext('2d');
+  x.fillStyle='#1a1a1a';x.beginPath();x.roundRect(0,0,180,180,36);x.fill();
+  x.fillStyle='#e67e22';x.font='bold 72px Barlow';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('⚙',90,90);
+  var lnk=document.createElement('link');lnk.rel='apple-touch-icon';lnk.href=ic.toDataURL('image/png');
+  document.head.appendChild(lnk);
+}catch(e){}
+
+// Initial draw (after fonts load)
+setTimeout(drawAll,100);
+setTimeout(drawAll,500);
+
+})();
+</script>
+</body>
+</html>
